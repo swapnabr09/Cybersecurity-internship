@@ -3,134 +3,129 @@ import re
 import random
 import string
 
-# -----------------------------
-# Load common passwords
-# -----------------------------
-try:
-    with open("common_passwords.txt", "r") as f:
-        common_passwords = set(line.strip().lower() for line in f)
-except:
-    common_passwords = set()
+st.set_page_config(page_title="Password Strength Analyzer", page_icon="🔐", layout="centered")
 
-# -----------------------------
-# Analyze password
-# -----------------------------
-def analyze_password(password):
+st.markdown("""
+<style>
+.stApp {
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: white;
+}
+.main-box {
+    background: rgba(255,255,255,0.05);
+    padding: 25px;
+    border-radius: 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+h1 {
+    text-align: center;
+    color: #38bdf8;
+}
+.stButton > button {
+    width: 100%;
+    border-radius: 10px;
+    height: 45px;
+    background-color: #2563eb;
+    color: white;
+    font-weight: bold;
+}
+.stButton > button:hover {
+    background-color: #1d4ed8;
+}
+</style>
+""", unsafe_allow_html=True)
+
+COMMON_PASSWORDS = {
+    "password", "123456", "12345678", "qwerty", "abc123", "password123"
+}
+
+def analyze(password):
     score = 0
-    feedback = []
+    checks = []
 
-    checks = {
-        "Length (8+ characters)": False,
-        "Uppercase letter": False,
-        "Lowercase letter": False,
-        "Number": False,
-        "Special character": False,
-        "Not a common password": False
-    }
+    length = len(password) >= 8
+    upper = bool(re.search(r"[A-Z]", password))
+    lower = bool(re.search(r"[a-z]", password))
+    number = bool(re.search(r"\\d", password))
+    special = bool(re.search(r"[!@#$%^&*(),.?":{}|<>]", password))
+    common = password.lower() not in COMMON_PASSWORDS
 
-    # Length
-    if len(password) >= 12:
-        score += 2
-        checks["Length (8+ characters)"] = True
-    elif len(password) >= 8:
-        score += 1
-        checks["Length (8+ characters)"] = True
-    else:
-        feedback.append("Use at least 8 characters.")
+    for condition in [length, upper, lower, number, special, common]:
+        if condition:
+            score += 1
 
-    # Uppercase
-    if re.search(r"[A-Z]", password):
-        score += 1
-        checks["Uppercase letter"] = True
-    else:
-        feedback.append("Add at least one uppercase letter.")
+    checks = [
+        ("Length (8+ characters)", length),
+        ("Uppercase letter", upper),
+        ("Lowercase letter", lower),
+        ("Number", number),
+        ("Special character", special),
+        ("Not a common password", common),
+    ]
 
-    # Lowercase
-    if re.search(r"[a-z]", password):
-        score += 1
-        checks["Lowercase letter"] = True
-    else:
-        feedback.append("Add at least one lowercase letter.")
-
-    # Number
-    if re.search(r"\\d", password):
-        score += 1
-        checks["Number"] = True
-    else:
-        feedback.append("Add at least one number.")
-
-    # Special character
-    if re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
-        score += 1
-        checks["Special character"] = True
-    else:
-        feedback.append("Add at least one special character.")
-
-    # Common password
-    if password.lower() not in common_passwords:
-        score += 1
-        checks["Not a common password"] = True
-    else:
-        feedback.append("This is a common password. Choose a unique password.")
-
-    # Strength
     if score <= 2:
         strength = "Weak"
+        color = "#ef4444"
     elif score <= 4:
         strength = "Medium"
-    elif score <= 6:
+        color = "#f59e0b"
+    elif score == 5:
         strength = "Strong"
+        color = "#22c55e"
     else:
         strength = "Very Strong"
+        color = "#10b981"
 
-    return strength, score, feedback, checks
+    return score, strength, color, checks
 
-# -----------------------------
-# Generate strong password
-# -----------------------------
 def generate_password(length=14):
     chars = string.ascii_letters + string.digits + "!@#$%^&*()"
     return "".join(random.choice(chars) for _ in range(length))
 
-# -----------------------------
-# Streamlit UI
-# -----------------------------
-st.set_page_config(page_title="Password Strength Analyzer", page_icon="🔐")
+st.markdown('<div class="main-box">', unsafe_allow_html=True)
 
 st.title("🔐 Password Strength Analyzer")
-st.write("Check password length, complexity, and uniqueness.")
+st.write("Analyze password security and generate a stronger password instantly.")
 
 password = st.text_input("Enter your password", type="password")
 
 if st.button("Analyze Password"):
     if password:
-        strength, score, feedback, checks = analyze_password(password)
+        score, strength, color, checks = analyze(password)
 
-        st.subheader("Analysis Result")
-        st.progress(score / 7)
-
-        if strength == "Weak":
-            st.error(f"Strength: {strength}")
-        elif strength == "Medium":
-            st.warning(f"Strength: {strength}")
-        else:
-            st.success(f"Strength: {strength}")
-
-        st.write(f"**Score:** {score}/7")
+        st.markdown(f"<h3 style='color:{color}'>Strength: {strength}</h3>", unsafe_allow_html=True)
+        st.progress(score / 6)
+        st.write(f"**Security Score:** {score}/6")
 
         st.subheader("Security Checklist")
-        for item, passed in checks.items():
-            if passed:
-                st.success(f"{item}: Pass")
+        for label, status in checks:
+            if status:
+                st.success(f"{label} — Pass")
             else:
-                st.error(f"{item}: Fail")
+                st.error(f"{label} — Fail")
 
-        if feedback:
-            st.subheader("Suggestions")
-            for f in feedback:
-                st.write(f"- {f}")
-    else:
-        st.warning("Please enter a password.")
+        st.subheader("Suggestions")
+        if score == 6:
+            st.success("Excellent! Your password is highly secure.")
+        else:
+            if not checks[0][1]:
+                st.write("- Increase the password length to at least 8 characters.")
+            if not checks[1][1]:
+                st.write("- Add at least one uppercase letter.")
+            if not checks[2][1]:
+                st.write("- Add at least one lowercase letter.")
+            if not checks[3][1]:
+                st.write("- Add at least one number.")
+            if not checks[4][1]:
+                st.write("- Add at least one special character (!@#$%^&*).")
+            if not checks[5][1]:
+                st.write("- Avoid using common passwords.")
+
+st.markdown("---")
 
 if st.button("Generate Strong Password"):
-    st.code(generate_password())
+    strong_password = generate_password()
+    st.code(strong_password)
+    st.success("Strong password generated successfully!")
+
+st.markdown('</div>', unsafe_allow_html=True)
