@@ -47,7 +47,7 @@ def analyze(password):
     upper = bool(re.search(r"[A-Z]", password))
     lower = bool(re.search(r"[a-z]", password))
     number = bool(re.search(r"\\d", password))
-    special = bool(re.search(r"[!@#$%^&*(),.?":{}|<>]", password))
+    special = bool(re.search(r'[!@#$%^&*(),.?":{}|<>]', password))
     common = password.lower() not in COMMON_PASSWORDS
 
     for condition in [length, upper, lower, number, special, common]:
