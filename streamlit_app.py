@@ -21,7 +21,7 @@ if st.button("Analyze Password"):
         score += 1
     if re.search(r"\d", password):
         score += 1
-    if re.search(r"[!@#$%^&*(),.?":{}|<>]", password):
+    if re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
         score += 2
 
     if score <= 2:
